@@ -17,7 +17,10 @@
 */
 
 #include <string>
+#include <openssl/opensslv.h>
+#if (OPENSSL_VERSION_NUMBER < 0x30000000L)
 #include <openssl/engine.h>
+#endif
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/conf.h>
@@ -31,14 +34,18 @@ namespace transport
 
 SSLWrapper::SSLWrapper()
 {
+#if (OPENSSL_VERSION_NUMBER < 0x10100000L)
     SSL_library_init();
     SSL_load_error_strings();
     ERR_load_BIO_strings();
     OpenSSL_add_all_algorithms();
+#endif
+    // OpenSSL 1.1.0+ and 3.x auto-initialize; no explicit init needed.
 }
 
 SSLWrapper::~SSLWrapper()
 {
+#if (OPENSSL_VERSION_NUMBER < 0x30000000L)
     FIPS_mode_set(0);
     ENGINE_cleanup();
     CONF_modules_unload(1);
@@ -48,6 +55,8 @@ SSLWrapper::~SSLWrapper()
     ERR_remove_state(0);
 #endif
     ERR_free_strings();
+#endif
+    // OpenSSL 3.x handles cleanup automatically via atexit handlers.
 }
 
 X509* SSLWrapper::readCertificate(const std::string& certificate)
